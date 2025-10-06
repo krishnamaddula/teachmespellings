@@ -186,7 +186,7 @@
     <div class="container">
         <h1>📚 Teach Me Spellings</h1>
 
-        <p class="instruction">Tap the microphone and say a word</p>
+        <p class="instruction">Tap 🎤 and say a word<br>Then say "repeat", "spell it out"</p>
 
         <button class="voice-button" id="voiceButton" onclick="startVoiceInput()">
             <span class="mic-icon">🎤</span>
@@ -223,9 +223,32 @@
             };
 
             recognition.onresult = function(event) {
-                const word = event.results[0][0].transcript.toLowerCase().trim();
+                const input = event.results[0][0].transcript.toLowerCase().trim();
                 document.getElementById('status').textContent = '';
-                lookupWord(word);
+
+                // Check for voice commands
+                if (input.includes('hear') && input.includes('again') || input === 'repeat') {
+                    if (currentWord) {
+                        pronounceWord();
+                    } else {
+                        document.getElementById('status').textContent = 'Say a word first!';
+                        setTimeout(() => {
+                            document.getElementById('status').textContent = '';
+                        }, 2000);
+                    }
+                } else if (input.includes('spell') && input.includes('out') || input === 'spell it') {
+                    if (currentWord) {
+                        spellWord();
+                    } else {
+                        document.getElementById('status').textContent = 'Say a word first!';
+                        setTimeout(() => {
+                            document.getElementById('status').textContent = '';
+                        }, 2000);
+                    }
+                } else {
+                    // Regular word lookup
+                    lookupWord(input);
+                }
             };
 
             recognition.onerror = function(event) {
