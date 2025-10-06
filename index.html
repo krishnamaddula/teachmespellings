@@ -1,0 +1,350 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <title>Teach Me Spellings</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            padding: 20px;
+        }
+
+        .container {
+            background: white;
+            border-radius: 20px;
+            padding: 30px;
+            max-width: 500px;
+            width: 100%;
+            box-shadow: 0 20px 60px rgba(0,0,0,0.3);
+        }
+
+        h1 {
+            text-align: center;
+            color: #667eea;
+            margin-bottom: 30px;
+            font-size: 28px;
+        }
+
+        .voice-button {
+            width: 120px;
+            height: 120px;
+            border-radius: 50%;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            border: none;
+            margin: 0 auto 30px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            cursor: pointer;
+            transition: transform 0.2s, box-shadow 0.3s;
+            box-shadow: 0 10px 30px rgba(102, 126, 234, 0.4);
+        }
+
+        .voice-button:active {
+            transform: scale(0.95);
+        }
+
+        .voice-button.listening {
+            animation: pulse 1.5s infinite;
+            background: #e53e3e;
+        }
+
+        @keyframes pulse {
+            0%, 100% {
+                box-shadow: 0 10px 30px rgba(229, 62, 62, 0.4);
+            }
+            50% {
+                box-shadow: 0 10px 50px rgba(229, 62, 62, 0.8);
+            }
+        }
+
+        .mic-icon {
+            font-size: 48px;
+        }
+
+        .instruction {
+            text-align: center;
+            color: #718096;
+            margin-bottom: 20px;
+            font-size: 16px;
+        }
+
+        .spelling-display {
+            background: #f7fafc;
+            border-radius: 10px;
+            padding: 20px;
+            margin-top: 20px;
+            display: none;
+        }
+
+        .spelling-display.show {
+            display: block;
+        }
+
+        .word-title {
+            font-size: 32px;
+            font-weight: bold;
+            color: #2d3748;
+            margin-bottom: 10px;
+            text-align: center;
+        }
+
+        .phonetic {
+            text-align: center;
+            font-size: 24px;
+            color: #4a5568;
+            margin-bottom: 20px;
+            font-style: italic;
+        }
+
+        .section-title {
+            font-size: 16px;
+            font-weight: 600;
+            color: #718096;
+            margin-bottom: 10px;
+            text-align: center;
+        }
+
+        .letters {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 10px;
+            justify-content: center;
+            margin-bottom: 20px;
+        }
+
+        .letter {
+            background: #667eea;
+            color: white;
+            padding: 15px 20px;
+            border-radius: 10px;
+            font-size: 24px;
+            font-weight: bold;
+            text-transform: uppercase;
+            min-width: 50px;
+            text-align: center;
+        }
+
+        .btn-sound {
+            width: 100%;
+            padding: 15px;
+            font-size: 18px;
+            font-weight: 600;
+            background: #48bb78;
+            color: white;
+            border: none;
+            border-radius: 10px;
+            cursor: pointer;
+            transition: transform 0.2s;
+            margin-bottom: 10px;
+        }
+
+        .btn-sound:active {
+            transform: scale(0.98);
+        }
+
+        .btn-spell {
+            width: 100%;
+            padding: 15px;
+            font-size: 18px;
+            font-weight: 600;
+            background: #ed8936;
+            color: white;
+            border: none;
+            border-radius: 10px;
+            cursor: pointer;
+            transition: transform 0.2s;
+        }
+
+        .btn-spell:active {
+            transform: scale(0.98);
+        }
+
+        .status {
+            text-align: center;
+            color: #e53e3e;
+            font-size: 14px;
+            margin-top: 10px;
+            min-height: 20px;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>📚 Teach Me Spellings</h1>
+
+        <p class="instruction">Tap the microphone and say a word</p>
+
+        <button class="voice-button" id="voiceButton" onclick="startVoiceInput()">
+            <span class="mic-icon">🎤</span>
+        </button>
+
+        <div class="status" id="status"></div>
+
+        <div id="spellingDisplay" class="spelling-display">
+            <div class="word-title" id="wordTitle"></div>
+            <div class="phonetic" id="phonetic"></div>
+
+            <div class="section-title">Spelling</div>
+            <div class="letters" id="lettersContainer"></div>
+
+            <button class="btn-sound" onclick="pronounceWord()">🔊 Hear it again</button>
+            <button class="btn-spell" onclick="spellWord()">🔤 Spell it out</button>
+        </div>
+    </div>
+
+    <script>
+        let currentWord = '';
+        let recognition;
+
+        // Check if speech recognition is available
+        if ('webkitSpeechRecognition' in window) {
+            recognition = new webkitSpeechRecognition();
+            recognition.continuous = false;
+            recognition.interimResults = false;
+            recognition.lang = 'en-US';
+
+            recognition.onstart = function() {
+                document.getElementById('voiceButton').classList.add('listening');
+                document.getElementById('status').textContent = 'Listening...';
+            };
+
+            recognition.onresult = function(event) {
+                const word = event.results[0][0].transcript.toLowerCase().trim();
+                document.getElementById('status').textContent = '';
+                lookupWord(word);
+            };
+
+            recognition.onerror = function(event) {
+                document.getElementById('voiceButton').classList.remove('listening');
+                document.getElementById('status').textContent = 'Try again!';
+                setTimeout(() => {
+                    document.getElementById('status').textContent = '';
+                }, 2000);
+            };
+
+            recognition.onend = function() {
+                document.getElementById('voiceButton').classList.remove('listening');
+            };
+        }
+
+        function startVoiceInput() {
+            if (recognition) {
+                recognition.start();
+            } else {
+                alert('Voice input not supported. Please use Chrome or Safari.');
+            }
+        }
+
+        async function lookupWord(word) {
+            currentWord = word;
+
+            // Show basic spelling first
+            displayWord(word, null);
+
+            // Try to fetch phonetic data
+            try {
+                const response = await fetch(`https://api.dictionaryapi.dev/api/v2/entries/en/${word}`);
+                if (response.ok) {
+                    const data = await response.json();
+                    const phonetic = data[0]?.phonetic || data[0]?.phonetics?.find(p => p.text)?.text;
+                    displayWord(word, phonetic);
+
+                    // Auto-play pronunciation
+                    pronounceWord();
+                }
+            } catch (error) {
+                // Just show without phonetic if API fails
+                pronounceWord();
+            }
+        }
+
+        function displayWord(word, phonetic) {
+            // Update word title
+            document.getElementById('wordTitle').textContent = word;
+
+            // Update phonetic
+            const phoneticDiv = document.getElementById('phonetic');
+            if (phonetic) {
+                phoneticDiv.textContent = phonetic;
+                phoneticDiv.style.display = 'block';
+            } else {
+                phoneticDiv.style.display = 'none';
+            }
+
+            // Clear previous letters
+            const lettersContainer = document.getElementById('lettersContainer');
+            lettersContainer.innerHTML = '';
+
+            // Add each letter
+            for (let letter of word) {
+                const letterDiv = document.createElement('div');
+                letterDiv.className = 'letter';
+                letterDiv.textContent = letter;
+                lettersContainer.appendChild(letterDiv);
+            }
+
+            // Show the display
+            document.getElementById('spellingDisplay').classList.add('show');
+        }
+
+        function pronounceWord() {
+            if (!currentWord) return;
+
+            if ('speechSynthesis' in window) {
+                window.speechSynthesis.cancel();
+
+                const utterance = new SpeechSynthesisUtterance(currentWord);
+                utterance.rate = 0.7; // Slower for learning
+                utterance.pitch = 1;
+                utterance.volume = 1;
+
+                window.speechSynthesis.speak(utterance);
+            }
+        }
+
+        function spellWord() {
+            if (!currentWord) return;
+
+            if ('speechSynthesis' in window) {
+                window.speechSynthesis.cancel();
+
+                const letters = currentWord.split('');
+                let index = 0;
+
+                function sayNextLetter() {
+                    if (index < letters.length) {
+                        const letter = letters[index];
+                        const utterance = new SpeechSynthesisUtterance(letter);
+                        utterance.rate = 0.8;
+                        utterance.pitch = 1;
+                        utterance.volume = 1;
+
+                        utterance.onend = function() {
+                            index++;
+                            setTimeout(sayNextLetter, 300); // Pause between letters
+                        };
+
+                        window.speechSynthesis.speak(utterance);
+                    }
+                }
+
+                sayNextLetter();
+            }
+        }
+    </script>
+</body>
+</html>
